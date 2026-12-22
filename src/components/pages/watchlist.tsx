@@ -1,0 +1,153 @@
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "../ui/button";
+import {
+  NEXT_STATUS,
+  type WatchEntry,
+} from "../types/watchlist";
+import { loadEntries, saveEntries } from "../utils/storage";
+import ShowCard from "./showcard";
+import ShowForm from "./showform";
+import SearchFilter from "./searchfilter";
+import "../../index.css";
+
+const DEFAULT_ENTRIES: WatchEntry[] = [
+  {
+    id: "1",
+    title: "Avengers: Doomsday",
+    kind: "movie",
+    totalEpisodes: null,
+    watchedEpisodes: 0,
+    status: "completed",
+    episodes: []
+  },
+  {
+    id: "2",
+    title: "Dune 3",
+    kind: "movie",
+    totalEpisodes: null,
+    watchedEpisodes: 0,
+    status: "planned",
+    episodes: []
+  },
+  {
+    id: "3",
+    title: "Jujutsu Kaisen Season 3",
+    kind: "series",
+    totalEpisodes: 12,
+    watchedEpisodes: 0,
+    status: "planned",
+    episodes: []
+  },
+];
+
+export default function Watchlist() {
+  const [entries, setEntries] = useState<WatchEntry[]>(
+    () => loadEntries() ?? DEFAULT_ENTRIES
+  );
+  const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return entries;
+    return entries.filter((entry) =>
+      entry.title.toLowerCase().includes(query)
+    );
+  }, [entries, search]);
+
+  function addEntry(entry: WatchEntry) {
+    setEntries((prev) => [...prev, entry]);
+    setShowForm(false);
+  }
+
+  function watchNextEpisode(id: string) {
+    setEntries((prev) =>
+      prev.map((entry) => {
+        if (entry.id !== id) return entry;
+        const watched = entry.watchedEpisodes + 1;
+        const finished =
+          entry.totalEpisodes !== null && watched >= entry.totalEpisodes;
+        return {
+          ...entry,
+          watchedEpisodes:
+            entry.totalEpisodes !== null
+              ? Math.min(watched, entry.totalEpisodes)
+              : watched,
+          status: finished ? "completed" : "watching",
+        };
+      })
+    );
+  }
+
+  function toggleMovieWatched(id: string) {
+    setEntries((prev) =>
+      prev.map((entry) => {
+        if (entry.id !== id || entry.kind !== "movie") return entry;
+        const done = entry.status === "completed";
+        return {
+          ...entry,
+          watchedEpisodes: done ? 0 : 1,
+          status: done ? "planned" : "completed",
+        };
+      })
+    );
+  }
+
+  function cycleStatus(id: string) {
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.id === id
+          ? { ...entry, status: NEXT_STATUS[entry.status] }
+          : entry
+      )
+    );
+  }
+
+  function removeEntry(id: string) {
+    setEntries((prev) => prev.filter((entry) => entry.id !== id));
+  }
+
+  useEffect(() => {
+    saveEntries(entries);
+  }, [entries]);
+
+  return (
+    <main className="min-h-screen bg-background p-6 text-foreground">
+      <div className="mx-auto max-w-7xl">
+        <header className="mb-8 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold">My Watch</h1>
+            <p className="text-muted-foreground">
+              Track whatever you watch &mdash; series, films, anything.
+            </p>
+          </div>
+          <Button onClick={() => setShowForm((open) => !open)}>
+            {showForm ? "Close" : "+ Add Entry"}
+          </Button>
+        </header>
+
+        {showForm && <ShowForm onAdd={addEntry} />}
+
+        <SearchFilter value={search} onChange={setSearch} />
+
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {filtered.map((entry) => (
+            <ShowCard
+              key={entry.id}
+              entry={entry}
+              onWatchNext={watchNextEpisode}
+              onToggleWatched={toggleMovieWatched}
+              onCycleStatus={cycleStatus}
+              onRemove={removeEntry}
+            />
+          ))}
+          {filtered.length === 0 && (
+            <p className="text-muted-foreground">
+              Nothing here yet. Add an entry or change your search.
+            </p>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
