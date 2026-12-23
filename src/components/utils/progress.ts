@@ -21,6 +21,3 @@ export function progressLabel(entry: WatchEntry): string {
   }
   return `${entry.watchedEpisodes} watched`;
 }
-
-// TODO: add a summary helper for the watchlist header, e.g.
-// total entries, completed count, and series in progress.

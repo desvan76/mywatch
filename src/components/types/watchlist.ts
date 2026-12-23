@@ -17,6 +17,7 @@ export interface WatchEntry {
   watchedEpisodes: number;
   status: Status;
   episodes: Episode[];
+  movieLink?: string;
 }
 
 export const STATUS_LABEL: Record<Status, string> = {
@@ -36,7 +37,3 @@ export const NEXT_STATUS: Record<Status, Status> = {
   watching: "completed",
   completed: "planned",
 };
-
-
-// TODO: extend WatchEntry with notes, rating, genre, or a poster image URL
-// once the detail page needs more than the basics above.

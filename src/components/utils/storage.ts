@@ -18,7 +18,3 @@ export function loadEntries(): WatchEntry[] | null {
 export function saveEntries(entries: WatchEntry[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
 }
-
-// TODO: add a clearEntries() helper and think about migrations:
-// bump STORAGE_KEY to "my-watch:entries:v2" and merge old data when the
-// WatchEntry shape changes (e.g. adding notes or rating fields).

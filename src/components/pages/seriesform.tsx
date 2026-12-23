@@ -18,11 +18,17 @@ export default function AddEpisodeForm({
 }: AddEpisodeFormProps) {
   const [title, setTitle] = useState(initialEpisode?.title ?? "");
   const [link, setLink] = useState(initialEpisode?.link ?? "");
+  const [titleError, setTitleError] = useState("");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      setTitleError("Episode title is required.");
+      return;
+    }
+
+    setTitleError("");
 
     const episode: Episode = {
       number: initialEpisode?.number ?? nextNumber,
@@ -36,7 +42,7 @@ export default function AddEpisodeForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div className="space-y-2">
         <Label htmlFor="episode-number">Episode Number</Label>
         <Input
@@ -52,9 +58,14 @@ export default function AddEpisodeForm({
           id="episode-title"
           placeholder="Enter episode title"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          required
+          onChange={(e) => {
+            setTitle(e.target.value);
+            setTitleError("");
+          }}
         />
+        {titleError && (
+          <p className="text-sm text-destructive">{titleError}</p>
+        )}
       </div>
 
       <div className="space-y-2">

@@ -1,9 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../ui/button";
-import {
-  NEXT_STATUS,
-  type WatchEntry,
-} from "../types/watchlist";
+import { NEXT_STATUS, type WatchEntry } from "../types/watchlist";
 import { loadEntries, saveEntries } from "../utils/storage";
 import ShowCard from "./showcard";
 import ShowForm from "./showform";
@@ -18,7 +15,7 @@ const DEFAULT_ENTRIES: WatchEntry[] = [
     totalEpisodes: null,
     watchedEpisodes: 0,
     status: "completed",
-    episodes: []
+    episodes: [],
   },
   {
     id: "2",
@@ -27,7 +24,7 @@ const DEFAULT_ENTRIES: WatchEntry[] = [
     totalEpisodes: null,
     watchedEpisodes: 0,
     status: "planned",
-    episodes: []
+    episodes: [],
   },
   {
     id: "3",
@@ -36,24 +33,30 @@ const DEFAULT_ENTRIES: WatchEntry[] = [
     totalEpisodes: 12,
     watchedEpisodes: 0,
     status: "planned",
-    episodes: []
+    episodes: [],
   },
 ];
 
 export default function Watchlist() {
   const [entries, setEntries] = useState<WatchEntry[]>(
-    () => loadEntries() ?? DEFAULT_ENTRIES
+    () => loadEntries() ?? DEFAULT_ENTRIES,
   );
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [showForm, setShowForm] = useState(false);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return entries;
-    return entries.filter((entry) =>
-      entry.title.toLowerCase().includes(query)
-    );
-  }, [entries, search]);
+
+    return entries.filter((entry) => {
+      const matchesSearch = entry.title.toLowerCase().includes(query);
+
+      const matchesStatus =
+        statusFilter === "all" || entry.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [entries, search, statusFilter]);
 
   function addEntry(entry: WatchEntry) {
     setEntries((prev) => [...prev, entry]);
@@ -75,21 +78,27 @@ export default function Watchlist() {
               : watched,
           status: finished ? "completed" : "watching",
         };
-      })
+      }),
     );
   }
 
-  function toggleMovieWatched(id: string) {
+  function toggleWatched(id: string) {
     setEntries((prev) =>
       prev.map((entry) => {
-        if (entry.id !== id || entry.kind !== "movie") return entry;
+        if (entry.id !== id) return entry;
+
         const done = entry.status === "completed";
+
         return {
           ...entry,
-          watchedEpisodes: done ? 0 : 1,
+          watchedEpisodes: done
+            ? 0
+            : entry.kind === "movie"
+              ? 1
+              : entry.watchedEpisodes,
           status: done ? "planned" : "completed",
         };
-      })
+      }),
     );
   }
 
@@ -98,8 +107,8 @@ export default function Watchlist() {
       prev.map((entry) =>
         entry.id === id
           ? { ...entry, status: NEXT_STATUS[entry.status] }
-          : entry
-      )
+          : entry,
+      ),
     );
   }
 
@@ -107,7 +116,13 @@ export default function Watchlist() {
     setEntries((prev) => prev.filter((entry) => entry.id !== id));
   }
 
+  const isFirstRender = useRef(true);
+
   useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
     saveEntries(entries);
   }, [entries]);
 
@@ -130,13 +145,31 @@ export default function Watchlist() {
 
         <SearchFilter value={search} onChange={setSearch} />
 
+        <div className="mb-6 flex flex-wrap gap-2">
+          {[
+            { label: "All", value: "all" },
+            { label: "Planned", value: "planned" },
+            { label: "Watching", value: "watching" },
+            { label: "Watched", value: "completed" },
+          ].map((filter) => (
+            <Button
+              key={filter.value}
+              size="sm"
+              variant={statusFilter === filter.value ? "default" : "outline"}
+              onClick={() => setStatusFilter(filter.value)}
+            >
+              {filter.label}
+            </Button>
+          ))}
+        </div>
+
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {filtered.map((entry) => (
             <ShowCard
               key={entry.id}
               entry={entry}
               onWatchNext={watchNextEpisode}
-              onToggleWatched={toggleMovieWatched}
+              onToggleWatched={toggleWatched}
               onCycleStatus={cycleStatus}
               onRemove={removeEntry}
             />

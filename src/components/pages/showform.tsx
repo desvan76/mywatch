@@ -18,22 +18,29 @@ import type { Kind, WatchEntry } from "../types/watchlist";
 
 interface ShowFormProps {
   onAdd: (entry: WatchEntry) => void;
+  /** When present the form edits this entry instead of creating one. */
+  initial?: WatchEntry;
 }
 
-export default function ShowForm({ onAdd }: ShowFormProps) {
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<Kind>("series");
-  const [totalEpisodes, setTotalEpisodes] = useState("");
-  const [posterUrl, setPosterUrl] = useState("");
-  const [description, setDescription] = useState("");
+export default function ShowForm({ onAdd, initial }: ShowFormProps) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [kind, setKind] = useState<Kind>(initial?.kind ?? "series");
+  const [totalEpisodes, setTotalEpisodes] = useState(
+    initial?.totalEpisodes === null || initial?.totalEpisodes === undefined
+      ? ""
+      : String(initial.totalEpisodes),
+  );
+  const [posterUrl, setPosterUrl] = useState(initial?.posterUrl ?? "");
+  const [description, setDescription] = useState(
+    initial?.description ?? "",
+  );
   const [imageError, setImageError] = useState("");
+  const [titleError, setTitleError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Handle image upload
-  function handleImageUpload(
-    event: ChangeEvent<HTMLInputElement>
-  ) {
+  function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
 
     if (!file) return;
@@ -78,7 +85,12 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      setTitleError("Title is required.");
+      return;
+    }
+
+    setTitleError("");
 
     const raw = totalEpisodes.trim();
 
@@ -93,15 +105,16 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
     }
 
     onAdd({
-      id: crypto.randomUUID(),
+      id: initial?.id ?? crypto.randomUUID(),
       title: title.trim(),
       description: description.trim() || undefined,
       kind,
       posterUrl: posterUrl.trim() || undefined,
       totalEpisodes: total,
-      watchedEpisodes: 0,
-      status: "planned",
-      episodes: []
+      watchedEpisodes: initial?.watchedEpisodes ?? 0,
+      status: initial?.status ?? "planned",
+      episodes: initial?.episodes ?? [],
+      movieLink: initial?.movieLink,
     });
 
     // Reset form
@@ -115,18 +128,17 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
   return (
     <Card className="mb-6">
       <CardHeader>
-        <CardTitle>Add a new entry</CardTitle>
+        <CardTitle>{initial ? "Edit entry" : "Add a new entry"}</CardTitle>
 
         <CardDescription>
-          Add a movie or TV series to your watchlist.
+          {initial
+            ? "Update the details of this entry."
+            : "Add a movie or TV series to your watchlist."}
         </CardDescription>
       </CardHeader>
 
       <CardContent>
-        <form
-          className="space-y-5"
-          onSubmit={handleSubmit}
-        >
+        <form className="space-y-5" onSubmit={handleSubmit} noValidate>
           {/* Type */}
           <div className="space-y-1.5">
             <Label>Type</Label>
@@ -160,26 +172,28 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
               <Input
                 id="title"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setTitleError("");
+                }}
                 placeholder="e.g. Andor, The Bear, Zootopia"
-                required
               />
+
+              {titleError && (
+                <p className="text-sm text-destructive">{titleError}</p>
+              )}
             </div>
 
             {kind === "series" && (
               <div className="space-y-1.5 sm:w-48">
-                <Label htmlFor="total">
-                  Total episodes
-                </Label>
+                <Label htmlFor="total">Total episodes</Label>
 
                 <Input
                   id="total"
                   type="number"
                   min={1}
                   value={totalEpisodes}
-                  onChange={(e) =>
-                    setTotalEpisodes(e.target.value)
-                  }
+                  onChange={(e) => setTotalEpisodes(e.target.value)}
                   placeholder="e.g. 24"
                   required
                 />
@@ -191,9 +205,7 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
           <div className="space-y-1.5">
             <Label htmlFor="description">
               Description
-              <span className="ml-1 text-muted-foreground">
-                (Optional)
-              </span>
+              <span className="ml-1 text-muted-foreground">(Optional)</span>
             </Label>
 
             <Textarea
@@ -213,7 +225,8 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
           {/* Poster URL */}
           <div className="space-y-1.5">
             <Label htmlFor="posterUrl">
-              Poster Image URL (Optional)
+              Poster Image URL
+              <span className="ml-1 text-muted-foreground">(Optional)</span>
             </Label>
 
             <Input
@@ -236,9 +249,7 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
           <div className="flex items-center gap-3">
             <div className="h-px flex-1 bg-border" />
 
-            <span className="text-xs text-muted-foreground">
-              OR
-            </span>
+            <span className="text-xs text-muted-foreground">OR</span>
 
             <div className="h-px flex-1 bg-border" />
           </div>
@@ -246,7 +257,8 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
           {/* Upload Poster */}
           <div className="space-y-1.5">
             <Label htmlFor="posterFile">
-              Upload Poster (Optional)
+              Upload Poster{" "}
+              <span className="ml-1 text-muted-foreground">(Optional)</span>
             </Label>
 
             <Input
@@ -262,9 +274,7 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
             </p>
 
             {imageError && (
-              <p className="text-sm text-destructive">
-                {imageError}
-              </p>
+              <p className="text-sm text-destructive">{imageError}</p>
             )}
           </div>
 
@@ -292,7 +302,7 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
 
           {/* Save */}
           <Button type="submit" className="w-full">
-            Save
+            {initial ? "Save Changes" : "Save"}
           </Button>
         </form>
       </CardContent>
