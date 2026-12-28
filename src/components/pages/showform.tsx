@@ -15,6 +15,7 @@ import {
 } from "../ui/card";
 
 import type { Kind, WatchEntry } from "../types/watchlist";
+import { normalizeProgress } from "../utils/progress";
 
 interface ShowFormProps {
   onAdd: (entry: WatchEntry) => void;
@@ -113,19 +114,29 @@ export default function ShowForm({ onAdd, initial }: ShowFormProps) {
 
     const kindChanged = initial !== undefined && initial.kind !== kind;
 
-    onAdd({
-      id: initial?.id ?? crypto.randomUUID(),
-      title: title.trim(),
-      description: description.trim() || undefined,
-      kind,
-      posterUrl: posterUrl.trim() || undefined,
-      totalEpisodes: total,
-      watchedEpisodes: kindChanged ? 0 : (initial?.watchedEpisodes ?? 0),
-      status: kindChanged ? "planned" : (initial?.status ?? "planned"),
-      episodes:
-        kindChanged || kind === "movie" ? [] : (initial?.episodes ?? []),
-      movieLink: kind === "movie" ? initial?.movieLink : undefined,
-    });
+    const existingEpisodes =
+      kindChanged || kind === "movie"
+        ? []
+        : total === null
+          ? (initial?.episodes ?? [])
+          : (initial?.episodes ?? []).filter(
+              (episode) => episode.number <= total,
+            );
+
+    onAdd(
+      normalizeProgress({
+        id: initial?.id ?? crypto.randomUUID(),
+        title: title.trim(),
+        description: description.trim() || undefined,
+        kind,
+        posterUrl: posterUrl.trim() || undefined,
+        totalEpisodes: total,
+        watchedEpisodes: kindChanged ? 0 : (initial?.watchedEpisodes ?? 0),
+        status: kindChanged ? "planned" : (initial?.status ?? "planned"),
+        episodes: existingEpisodes,
+        movieLink: kind === "movie" ? initial?.movieLink : undefined,
+      }),
+    );
 
     // Reset form
     setTitle("");
