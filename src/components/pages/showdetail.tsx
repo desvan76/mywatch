@@ -26,6 +26,7 @@ import {
 } from "../types/watchlist";
 
 import { progressLabel } from "../utils/progress";
+import { normalizeProgress } from "../utils/progress";
 import { loadEntries, saveEntries } from "../utils/storage";
 
 function syncEpisodeTotal(item: WatchEntry, episodes: WatchEntry["episodes"]) {
@@ -37,13 +38,8 @@ function syncEpisodeTotal(item: WatchEntry, episodes: WatchEntry["episodes"]) {
         ? episodes.length
         : null
       : Math.max(current, episodes.length);
-  return {
-    ...item,
-    episodes,
-    totalEpisodes: total,
-    watchedEpisodes:
-      total === null ? item.watchedEpisodes : Math.min(item.watchedEpisodes, total),
-  };
+  const normalized = normalizeProgress({ ...item, totalEpisodes: total });
+  return { ...normalized, episodes };
 }
 
 import EpisodeForm from "./seriesform";

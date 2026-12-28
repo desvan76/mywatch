@@ -18,18 +18,27 @@ import type { Kind, WatchEntry } from "../types/watchlist";
 
 interface ShowFormProps {
   onAdd: (entry: WatchEntry) => void;
+  /** When present the form edits this entry instead of creating one. */
+  initial?: WatchEntry;
 }
 
-export default function ShowForm({ onAdd }: ShowFormProps) {
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<Kind>("series");
-  const [totalEpisodes, setTotalEpisodes] = useState("");
-  const [posterUrl, setPosterUrl] = useState("");
-  const [description, setDescription] = useState("");
+export default function ShowForm({ onAdd, initial }: ShowFormProps) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [kind, setKind] = useState<Kind>(initial?.kind ?? "series");
+  const [totalEpisodes, setTotalEpisodes] = useState(
+    initial?.totalEpisodes === null || initial?.totalEpisodes === undefined
+      ? ""
+      : String(initial.totalEpisodes),
+  );
+  const [posterUrl, setPosterUrl] = useState(initial?.posterUrl ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
   const [imageError, setImageError] = useState("");
   const [titleError, setTitleError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const ALLOWED_POSTER_TYPES = ["image/jpeg", "image/png", "image/webp"];
+  const ALLOWED_POSTER_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
 
   // Handle image upload
   function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
@@ -37,8 +46,14 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setImageError("Please select an image.");
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+
+    const isAllowed =
+      ALLOWED_POSTER_TYPES.includes(file.type) ||
+      ALLOWED_POSTER_EXTENSIONS.includes(extension);
+
+    if (!isAllowed) {
+      setImageError("Poster must be a JPG, JPEG, PNG, or WebP image.");
       event.target.value = "";
       return;
     }
@@ -96,16 +111,20 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
       total = Math.floor(parsed);
     }
 
+    const kindChanged = initial !== undefined && initial.kind !== kind;
+
     onAdd({
-      id: crypto.randomUUID(),
+      id: initial?.id ?? crypto.randomUUID(),
       title: title.trim(),
       description: description.trim() || undefined,
       kind,
       posterUrl: posterUrl.trim() || undefined,
       totalEpisodes: total,
-      watchedEpisodes: 0,
-      status: "planned",
-      episodes: [],
+      watchedEpisodes: kindChanged ? 0 : (initial?.watchedEpisodes ?? 0),
+      status: kindChanged ? "planned" : (initial?.status ?? "planned"),
+      episodes:
+        kindChanged || kind === "movie" ? [] : (initial?.episodes ?? []),
+      movieLink: kind === "movie" ? initial?.movieLink : undefined,
     });
 
     // Reset form
@@ -119,9 +138,11 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
   return (
     <Card className="mb-6">
       <CardHeader>
-        <CardTitle>Add a new entry</CardTitle>
+        <CardTitle>{initial ? "Edit entry" : "Add a new entry"}</CardTitle>
         <CardDescription>
-          Add a movie or TV series to your watchlist.
+          {initial
+            ? "Update the details of this entry."
+            : "Add a movie or TV series to your watchlist."}
         </CardDescription>
       </CardHeader>
 
@@ -253,12 +274,12 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
               ref={fileInputRef}
               id="posterFile"
               type="file"
-              accept="image/*"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
               onChange={handleImageUpload}
             />
 
             <p className="text-xs text-muted-foreground">
-              Maximum image size: 500 KB
+              Maximum image size: 500 KB. Allowed formats: JPG, JPEG, PNG, WebP.
             </p>
 
             {imageError && (
@@ -290,7 +311,7 @@ export default function ShowForm({ onAdd }: ShowFormProps) {
 
           {/* Save */}
           <Button type="submit" className="w-full">
-            Save
+            {initial ? "Save Changes" : "Save"}
           </Button>
         </form>
       </CardContent>

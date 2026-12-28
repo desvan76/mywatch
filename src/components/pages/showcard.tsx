@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
 import {
@@ -9,12 +10,21 @@ import {
   CardTitle,
 } from "../ui/card";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
+import {
   STATUS_LABEL,
   STATUS_STYLE,
   type WatchEntry,
 } from "../types/watchlist";
 import { progressLabel } from "../utils/progress";
 import ProgressBar from "./progressbar";
+import ShowForm from "./showform";
 
 interface ShowCardProps {
   entry: WatchEntry;
@@ -22,6 +32,7 @@ interface ShowCardProps {
   onToggleWatched: (id: string) => void;
   onCycleStatus: (id: string) => void;
   onRemove: (id: string) => void;
+  onEditEntry: (entry: WatchEntry) => void;
 }
 
 export default function ShowCard({
@@ -30,7 +41,11 @@ export default function ShowCard({
   onToggleWatched,
   onCycleStatus,
   onRemove,
+  onEditEntry,
 }: ShowCardProps) {
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
   return (
     <Card className="overflow-hidden">
       {/* Poster Image */}
@@ -75,9 +90,10 @@ export default function ShowCard({
 
       <ProgressBar entry={entry} />
 
-      <CardFooter className="gap-2">
-        {entry.kind === "series" ? (
-          entry.status === "completed" ? (
+      <CardFooter className="justify-between gap-2">
+        <div className="flex gap-2">
+          {entry.kind === "series" ? (
+          entry.status === "watched" ? (
             <Button
               size="sm"
               variant="outline"
@@ -100,21 +116,82 @@ export default function ShowCard({
         ) : (
           <Button
             size="sm"
-            variant={entry.status === "completed" ? "outline" : "default"}
+            variant={entry.status === "watched" ? "outline" : "default"}
             onClick={() => onToggleWatched(entry.id)}
           >
-            {entry.status === "completed" ? "Watch again" : "Watched"}
+            {entry.status === "watched" ? "Watch again" : "Watched"}
           </Button>
         )}
+        </div>
 
-        <Button
-          size="sm"
-          variant="destructive"
-          onClick={() => onRemove(entry.id)}
-        >
-          Delete
-        </Button>
+        <div className="flex gap-2">
+          <Dialog open={editOpen} onOpenChange={setEditOpen}>
+          <DialogTrigger asChild>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setEditOpen(true)}
+            >
+              Edit
+            </Button>
+          </DialogTrigger>
+
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Edit Entry</DialogTitle>
+              <DialogDescription>
+                Update the details of this entry.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="max-h-[70vh] overflow-y-auto pr-1">
+              <ShowForm
+                initial={entry}
+                onAdd={(updated) => {
+                  onEditEntry(updated);
+                  setEditOpen(false);
+                }}
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
+
+          <Button
+            size="sm"
+            variant="destructive"
+            onClick={() => setDeleteOpen(true)}
+          >
+            Delete
+          </Button>
+        </div>
       </CardFooter>
+
+      {/* Delete Confirmation */}
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Entry</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete &quot;{entry.title}&quot;? This
+              cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                onRemove(entry.id);
+                setDeleteOpen(false);
+              }}
+            >
+              Delete
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

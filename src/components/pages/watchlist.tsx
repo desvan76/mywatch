@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { NEXT_STATUS, type WatchEntry } from "../types/watchlist";
 import { loadEntries, saveEntries } from "../utils/storage";
+import { normalizeProgress } from "../utils/progress";
 import ShowCard from "./showcard";
 import ShowForm from "./showform";
 import SearchFilter from "./searchfilter";
@@ -14,7 +15,7 @@ const DEFAULT_ENTRIES: WatchEntry[] = [
     kind: "movie",
     totalEpisodes: null,
     watchedEpisodes: 0,
-    status: "completed",
+    status: "watched",
     episodes: [],
   },
   {
@@ -48,7 +49,7 @@ export default function Watchlist() {
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return entries.filter((entry) => {
+    const matches = entries.filter((entry) => {
       const matchesSearch = entry.title.toLowerCase().includes(query);
 
       const matchesStatus =
@@ -56,6 +57,10 @@ export default function Watchlist() {
 
       return matchesSearch && matchesStatus;
     });
+
+    return [...matches].sort((a, b) =>
+      a.title.localeCompare(b.title, undefined, { sensitivity: "base" }),
+    );
   }, [entries, search, statusFilter]);
 
   function addEntry(entry: WatchEntry) {
@@ -76,7 +81,7 @@ export default function Watchlist() {
             entry.totalEpisodes !== null
               ? Math.min(watched, entry.totalEpisodes)
               : watched,
-          status: finished ? "completed" : "watching",
+          status: finished ? "watched" : "watching",
         };
       }),
     );
@@ -87,7 +92,7 @@ export default function Watchlist() {
       prev.map((entry) => {
         if (entry.id !== id) return entry;
 
-        const done = entry.status === "completed";
+        const done = entry.status === "watched";
 
         return {
           ...entry,
@@ -96,7 +101,7 @@ export default function Watchlist() {
             : entry.kind === "movie"
               ? 1
               : entry.watchedEpisodes,
-          status: done ? "planned" : "completed",
+          status: done ? "planned" : "watched",
         };
       }),
     );
@@ -114,6 +119,14 @@ export default function Watchlist() {
 
   function removeEntry(id: string) {
     setEntries((prev) => prev.filter((entry) => entry.id !== id));
+  }
+
+  function editEntry(updated: WatchEntry) {
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.id === updated.id ? normalizeProgress(updated) : entry,
+      ),
+    );
   }
 
   const isFirstRender = useRef(true);
@@ -150,7 +163,7 @@ export default function Watchlist() {
             { label: "All", value: "all" },
             { label: "Planned", value: "planned" },
             { label: "Watching", value: "watching" },
-            { label: "Watched", value: "completed" },
+            { label: "Watched", value: "watched" },
           ].map((filter) => (
             <Button
               key={filter.value}
@@ -172,6 +185,7 @@ export default function Watchlist() {
               onToggleWatched={toggleWatched}
               onCycleStatus={cycleStatus}
               onRemove={removeEntry}
+              onEditEntry={editEntry}
             />
           ))}
           {filtered.length === 0 && (

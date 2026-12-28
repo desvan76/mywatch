@@ -1,4 +1,4 @@
-export type Status = "planned" | "watching" | "completed";
+export type Status = "planned" | "watching" | "watched";
 export type Kind = "movie" | "series";
 
 export interface Episode {
@@ -23,17 +23,17 @@ export interface WatchEntry {
 export const STATUS_LABEL: Record<Status, string> = {
   planned: "Planned",
   watching: "Watching",
-  completed: "Completed",
+  watched: "Watched",
 };
 
 export const STATUS_STYLE: Record<Status, string> = {
   planned: "bg-muted text-muted-foreground",
   watching: "bg-primary/10 text-primary",
-  completed: "bg-secondary text-secondary-foreground",
+  watched: "bg-secondary text-secondary-foreground",
 };
 
 export const NEXT_STATUS: Record<Status, Status> = {
   planned: "watching",
-  watching: "completed",
-  completed: "planned",
+  watching: "watched",
+  watched: "planned",
 };
