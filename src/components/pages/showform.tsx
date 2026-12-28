@@ -18,22 +18,14 @@ import type { Kind, WatchEntry } from "../types/watchlist";
 
 interface ShowFormProps {
   onAdd: (entry: WatchEntry) => void;
-  /** When present the form edits this entry instead of creating one. */
-  initial?: WatchEntry;
 }
 
-export default function ShowForm({ onAdd, initial }: ShowFormProps) {
-  const [title, setTitle] = useState(initial?.title ?? "");
-  const [kind, setKind] = useState<Kind>(initial?.kind ?? "series");
-  const [totalEpisodes, setTotalEpisodes] = useState(
-    initial?.totalEpisodes === null || initial?.totalEpisodes === undefined
-      ? ""
-      : String(initial.totalEpisodes),
-  );
-  const [posterUrl, setPosterUrl] = useState(initial?.posterUrl ?? "");
-  const [description, setDescription] = useState(
-    initial?.description ?? "",
-  );
+export default function ShowForm({ onAdd }: ShowFormProps) {
+  const [title, setTitle] = useState("");
+  const [kind, setKind] = useState<Kind>("series");
+  const [totalEpisodes, setTotalEpisodes] = useState("");
+  const [posterUrl, setPosterUrl] = useState("");
+  const [description, setDescription] = useState("");
   const [imageError, setImageError] = useState("");
   const [titleError, setTitleError] = useState("");
 
@@ -105,16 +97,15 @@ export default function ShowForm({ onAdd, initial }: ShowFormProps) {
     }
 
     onAdd({
-      id: initial?.id ?? crypto.randomUUID(),
+      id: crypto.randomUUID(),
       title: title.trim(),
       description: description.trim() || undefined,
       kind,
       posterUrl: posterUrl.trim() || undefined,
       totalEpisodes: total,
-      watchedEpisodes: initial?.watchedEpisodes ?? 0,
-      status: initial?.status ?? "planned",
-      episodes: initial?.episodes ?? [],
-      movieLink: initial?.movieLink,
+      watchedEpisodes: 0,
+      status: "planned",
+      episodes: [],
     });
 
     // Reset form
@@ -128,12 +119,9 @@ export default function ShowForm({ onAdd, initial }: ShowFormProps) {
   return (
     <Card className="mb-6">
       <CardHeader>
-        <CardTitle>{initial ? "Edit entry" : "Add a new entry"}</CardTitle>
-
+        <CardTitle>Add a new entry</CardTitle>
         <CardDescription>
-          {initial
-            ? "Update the details of this entry."
-            : "Add a movie or TV series to your watchlist."}
+          Add a movie or TV series to your watchlist.
         </CardDescription>
       </CardHeader>
 
@@ -302,7 +290,7 @@ export default function ShowForm({ onAdd, initial }: ShowFormProps) {
 
           {/* Save */}
           <Button type="submit" className="w-full">
-            {initial ? "Save Changes" : "Save"}
+            Save
           </Button>
         </form>
       </CardContent>
